@@ -1,0 +1,84 @@
+name: Bug report
+description: Report a bug in HennyHealth V1.3
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve HennyHealth. Please do not attach anything private. Check your exported report before you share it.
+  - type: dropdown
+    id: product
+    attributes:
+      label: Product
+      options:
+        - HennyHealth V1.3
+        - HennyHealth (older version)
+        - Website
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Open Start, type winver, and copy the version and build.
+      placeholder: "Windows 11 Pro 23H2, build 22631"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you run it?
+      options:
+        - Installer
+        - Portable EXE
+        - From source (python main.py)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the scan name (Quick Scan or Detailed Scan) and the exact message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open HennyHealth
+        2. Click ...
+        3. See ...
+  - type: input
+    id: hardware
+    attributes:
+      label: GPU and CPU (optional)
+      placeholder: "Ryzen 5 5600 / RTX 3060"
+  - type: textarea
+    id: report
+    attributes:
+      label: Exported report or screenshot (optional)
+      description: Remove private details before sharing. You can export JSON or HTML from the Reports page.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I ran the latest version and tried to reproduce the bug again.
+          required: true
+        - label: I removed private details from any attached report or screenshot.
+          required: true

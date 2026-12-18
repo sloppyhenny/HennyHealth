@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest a new check, feature or improvement
+title: "[Feature] "
+labels: ["feature-request"]
+body:
+  - type: dropdown
+    id: product
+    attributes:
+      label: Product
+      options:
+        - HennyHealth V1.3
+        - HennyWare V7
+        - HennyLabs website
+        - New HennyLabs tool
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Tell us what you were trying to do and what was missing.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: Describe the feature, check or page you want.
+    validations:
+      required: true
+  - type: dropdown
+    id: importance
+    attributes:
+      label: How useful would this be?
+      options:
+        - Nice to have
+        - Would use it sometimes
+        - Would use it often
+        - Blocking me from using the tool
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This feature is read-only or does not change system settings without asking.
