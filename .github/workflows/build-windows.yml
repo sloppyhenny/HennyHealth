@@ -26,10 +26,21 @@ jobs:
 
       - name: Build Windows executable
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name HennyHealth main.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name HennyHealth --collect-all PySide6 main.py
 
-      - name: Upload executable
+      - name: Build installer (Inno Setup)
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if ($iscc) { & $iscc.Source installer.iss } else { & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss }
+
+      - name: Upload portable executable
         uses: actions/upload-artifact@v4
         with:
-          name: HennyHealth-Windows
+          name: HennyHealth-V1.3.0-portable
           path: dist/HennyHealth.exe
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: HennyHealth-V1.3.0-installer
+          path: installer_output/HennyHealth_Setup_1.3.0.exe
