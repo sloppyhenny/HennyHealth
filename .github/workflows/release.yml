@@ -1,0 +1,82 @@
+name: Release HennyHealth
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag"
+        required: true
+        default: "v1.3.0"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build-windows.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          echo "Using build run $RUN_ID"
+          mkdir -p release_files
+          for name in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[].name'); do
+            echo "Downloading $name"
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$name" -D "release_files/$name"
+          done
+          find release_files -type f -ls
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          PORTABLE=$(find release_files -type f -name 'HennyHealth.exe' | head -1)
+          INSTALLER=$(find release_files -type f -name 'HennyHealth_Setup_*.exe' | head -1)
+          test -n "$PORTABLE"
+          test -n "$INSTALLER"
+          cp "$PORTABLE" "HennyHealth_${TAG}_portable.exe"
+          cp "$INSTALLER" "HennyHealth_Setup_${VER}.exe"
+          cat > notes.md <<'EOF'
+          ## HennyHealth V1.3.0
+
+          HennyHealth V1.3 focuses on bug fixes, better hardware detection, GPU telemetry and more accurate diagnostics.
+
+          ### New
+          - **Better hardware detection:** friendly CPU name, cores and clock speed, RAM modules with size, type (DDR4/DDR5), speed, slot and part number, motherboard, BIOS version and date, physical disks, volumes and battery.
+          - **GPU telemetry:** GPU utilization, temperature, VRAM and driver version. Uses `nvidia-smi` for NVIDIA cards and Windows GPU performance counters as a fallback. The Live Monitor page refreshes GPU and temperature readings every 5 seconds.
+          - **More accurate diagnostics:** each check has a status (OK, INFO, WARNING or CRITICAL) and a plain explanation. The score is calculated from those checks.
+          - **Detailed Scan additions:** storage health, antivirus status, recent crash events, battery charge and health, other drive usage, system uptime and pending restart checks.
+          - **Better reports:** in-app results and exported HTML reports show status badges, a summary, GPU telemetry, memory modules and volume usage. JSON export is still available.
+          - **Hardware page** loads in the background and shows grouped sections instead of freezing the window.
+
+          ### Fixed
+          - The Hardware page no longer blocks the window while reading system data.
+          - Scan buttons disable while a scan runs and re-enable after it finishes or fails.
+          - ACPI thermal zone readings are labelled correctly and are not treated as CPU temperatures.
+          - Missing network counters no longer cause errors in the Live Monitor.
+          - The 0.2-second startup freeze on the dashboard was removed.
+          - Version numbers are consistent at 1.3.0 across the app, installer and build files.
+          - Windows fixes: PowerShell output is forced to UTF-8 so hardware names are not garbled on non-English Windows. Background threads are stopped cleanly on exit. The drive check uses the real Windows drive. Exported HTML reports declare UTF-8. The live monitor uses one hidden PowerShell call per refresh instead of two.
+
+          ### Downloads
+          - `HennyHealth_Setup_1.3.0.exe` - installer for Windows 10 and 11 (64-bit).
+          - `HennyHealth_v1.3.0_portable.exe` - portable app, no install needed.
+
+          ### Notes
+          - Windows may show a SmartScreen warning because the app is not code-signed. Click "More info" then "Run anyway".
+          - HennyHealth is read-only. It does not run stress tests, repairs or driver updates.
+          - The health score is a simple triage indicator, not a hardware certification.
+          - Earlier versions (V1.0 to V1.2) remain in the repository history.
+          EOF
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "HennyHealth_${TAG}_portable.exe" "HennyHealth_Setup_${VER}.exe"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "HennyHealth V1.3.0" --notes-file notes.md "HennyHealth_${TAG}_portable.exe" "HennyHealth_Setup_${VER}.exe"
+          fi
